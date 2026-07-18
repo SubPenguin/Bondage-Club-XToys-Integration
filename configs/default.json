@@ -1,0 +1,67 @@
+{
+  "vibes": [
+    {
+      "Name": "ItemVulva",
+      "Weight": 100,
+      "RampTimeMS": 2500
+    },
+    {
+      "Name": "ItemVulvaPiercings",
+      "Weight": 60,
+      "RampTimeMS": 2200
+    },
+    {
+      "Name": "ItemNipples",
+      "Weight": 35,
+      "RampTimeMS": 1800
+    }
+  ],
+  "vibeIntensity": [0, 0.25, 0.5, 0.75, 1],
+  "activities": [
+    {
+      "Type": "OnSelf",
+      "Intensity": 30,
+      "DurationMS": 9000,
+      "RampTimeMS": 1500,
+      "Names": ["ItemVulva", "ItemVulvaPiercings"],
+      "Actions": ["Caress", "Kiss", "Grope", "Pull"],
+      "Items": ["*"]
+    },
+    {
+      "Type": "OnSelf",
+      "Intensity": 65,
+      "DurationMS": 15000,
+      "RampTimeMS": 2500,
+      "Names": ["ItemVulva", "ItemVulvaPiercings"],
+      "Actions": ["Masturbate", "MasturbateTongue", "MasturbateFoot", "MasturbateHand", "Nibble", "Lick"],
+      "Items": ["*"]
+    },
+    {
+      "Type": "OnSelf",
+      "Intensity": 25,
+      "DurationMS": 8000,
+      "RampTimeMS": 1200,
+      "Names": ["*"],
+      "Actions": ["Kiss", "Caress", "Massage", "Lick", "Cuddle", "Pet", "RestHead", "Rub", "Sit", "Grope"],
+      "Items": ["*"]
+    },
+    {
+      "Type": "OnOther",
+      "Intensity": 35,
+      "DurationMS": 10000,
+      "RampTimeMS": 1800,
+      "Names": ["*"],
+      "Actions": ["PenetrateSlow"],
+      "Items": ["*"]
+    },
+    {
+      "Type": "OnOther",
+      "Intensity": 70,
+      "DurationMS": 14000,
+      "RampTimeMS": 2600,
+      "Names": ["*"],
+      "Actions": ["PenetrateFast"],
+      "Items": ["*"]
+    }
+  ]
+}

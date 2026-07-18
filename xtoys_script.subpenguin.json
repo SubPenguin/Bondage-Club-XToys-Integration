@@ -1,0 +1,197 @@
+{
+  "initialActions": [
+    { "type": "updateVariable", "value": "-1", "variable": "timer0" },
+    { "type": "updateVariable", "value": "-1", "variable": "timer1" },
+    { "type": "updateVariable", "value": "-1", "variable": "timer2" },
+    { "type": "updateVariable", "value": "-1", "variable": "timer3" },
+    { "type": "updateVariable", "value": "-1", "variable": "timer4" },
+    { "type": "updateVariable", "value": "0", "variable": "timerAmount0" },
+    { "type": "updateVariable", "value": "0", "variable": "timerAmount1" },
+    { "type": "updateVariable", "value": "0", "variable": "timerAmount2" },
+    { "type": "updateVariable", "value": "0", "variable": "timerAmount3" },
+    { "type": "updateVariable", "value": "0", "variable": "timerAmount4" },
+    { "type": "updateVariable", "value": "none", "variable": "timerID0" },
+    { "type": "updateVariable", "value": "none", "variable": "timerID1" },
+    { "type": "updateVariable", "value": "none", "variable": "timerID2" },
+    { "type": "updateVariable", "value": "none", "variable": "timerID3" },
+    { "type": "updateVariable", "value": "none", "variable": "timerID4" },
+    { "type": "updateVariable", "value": "0", "variable": "activeActivityWeight" },
+    { "type": "updateVariable", "value": "0", "variable": "outputIntensity" },
+    { "type": "updateVariable", "value": "1000", "variable": "rampTimeMS" },
+    { "type": "updateJob", "job": "Output", "action": "start", "restart": false }
+  ],
+  "finalActions": [],
+  "globalTriggers": [
+    {
+      "type": "componentState",
+      "channel": "webhook-a",
+      "action": "toyEvent",
+      "parsedAction": "toyEvent",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "handleToyEvent(assetGroupName, level);",
+          "resultVar": "result",
+          "variables": [
+            { "name": "assetGroupName", "value": "trigger-assetGroupName", "expression": null },
+            { "name": "level", "value": "trigger-level", "expression": null }
+          ],
+          "storeResult": false
+        }
+      ]
+    },
+    {
+      "type": "componentState",
+      "channel": "webhook-a",
+      "action": "inflationEvent",
+      "parsedAction": "inflationEvent",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "handleToyEvent(assetGroupName, level);",
+          "resultVar": "result",
+          "variables": [
+            { "name": "assetGroupName", "value": "trigger-assetGroupName", "expression": null },
+            { "name": "level", "value": "trigger-level", "expression": null }
+          ],
+          "storeResult": false
+        }
+      ]
+    },
+    {
+      "type": "componentState",
+      "channel": "webhook-a",
+      "action": "activityEvent",
+      "parsedAction": "activityEvent",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "handleActivityEvent(assetGroupName, actionName, assetName, 'OnSelf');",
+          "resultVar": "result",
+          "variables": [
+            { "name": "assetGroupName", "value": "trigger-assetGroupName", "expression": null },
+            { "name": "actionName", "value": "trigger-actionName", "expression": null },
+            { "name": "assetName", "value": "trigger-assetName", "expression": null }
+          ],
+          "storeResult": false
+        }
+      ]
+    },
+    {
+      "type": "componentState",
+      "channel": "webhook-a",
+      "action": "activityOnOtherEvent",
+      "parsedAction": "activityOnOtherEvent",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "handleActivityEvent(assetGroupName, actionName, assetName, 'OnOther');",
+          "resultVar": "result",
+          "variables": [
+            { "name": "assetGroupName", "value": "trigger-assetGroupName", "expression": null },
+            { "name": "actionName", "value": "trigger-actionName", "expression": null },
+            { "name": "assetName", "value": "trigger-assetName", "expression": null }
+          ],
+          "storeResult": false
+        }
+      ]
+    },
+    {
+      "type": "variableChange",
+      "variable": "do_json_update",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "if (do_json_update == 1) { parseAllConfigs(); }",
+          "resultVar": "result",
+          "variables": [
+            { "name": "do_json_update", "value": "do_json_update", "expression": null }
+          ],
+          "storeResult": false
+        }
+      ]
+    },
+    {
+      "type": "variableChange",
+      "variable": "toyActivityBlend",
+      "actions": [
+        {
+          "type": "customCode",
+          "code": "updateOutput();",
+          "resultVar": "result",
+          "storeResult": false
+        }
+      ]
+    }
+  ],
+  "jobs": {
+    "Output": {
+      "steps": {
+        "START": {
+          "actions": [
+            {
+              "type": "updateComponent",
+              "channel": "generic-1-a",
+              "action": "setVolume",
+              "percentVolume": "{outputIntensity}",
+              "rampTime": "{rampTimeMS}/1000"
+            },
+            { "type": "updateJob", "job": "Output", "action": "stop" }
+          ],
+          "triggers": []
+        }
+      }
+    },
+    "Timer0": { "steps": { "START": { "actions": [], "triggers": [{ "type": "timer", "amount": "{timer0}/1000", "actions": [{ "type": "customCode", "code": "stopActivity(getTimerAmount(0), 0);", "resultVar": "result", "storeResult": false }] }] } } },
+    "Timer1": { "steps": { "START": { "actions": [], "triggers": [{ "type": "timer", "amount": "{timer1}/1000", "actions": [{ "type": "customCode", "code": "stopActivity(getTimerAmount(1), 1);", "resultVar": "result", "storeResult": false }] }] } } },
+    "Timer2": { "steps": { "START": { "actions": [], "triggers": [{ "type": "timer", "amount": "{timer2}/1000", "actions": [{ "type": "customCode", "code": "stopActivity(getTimerAmount(2), 2);", "resultVar": "result", "storeResult": false }] }] } } },
+    "Timer3": { "steps": { "START": { "actions": [], "triggers": [{ "type": "timer", "amount": "{timer3}/1000", "actions": [{ "type": "customCode", "code": "stopActivity(getTimerAmount(3), 3);", "resultVar": "result", "storeResult": false }] }] } } },
+    "Timer4": { "steps": { "START": { "actions": [], "triggers": [{ "type": "timer", "amount": "{timer4}/1000", "actions": [{ "type": "customCode", "code": "stopActivity(getTimerAmount(4), 4);", "resultVar": "result", "storeResult": false }] }] } } }
+  },
+  "queues": [],
+  "channels": {
+    "webhook-a": { "type": "webhook", "outbound": false, "hideWebhookInfo": false },
+    "generic-1-a": { "type": "generic-1", "name": "SubPenguin Output" }
+  },
+  "controls": [
+    {
+      "id": "toyActivityBlend",
+      "type": "slider",
+      "name": "Toy-Activity Blend",
+      "min": 0,
+      "max": 100,
+      "value": 60,
+      "description": "Porcentaje de mezcla entre eventos continuos de juguetes y actividades temporales."
+    },
+    {
+      "id": "do_json_update",
+      "type": "push",
+      "name": "Update JSON",
+      "up": "0",
+      "down": "1",
+      "description": "Pulsar despues de editar los JSON de configuracion."
+    },
+    {
+      "id": "config_vibes",
+      "type": "textarea",
+      "name": "Config Toy Events JSON",
+      "value": "[\n  { \"Name\": \"ItemVulva\", \"Weight\": 100, \"RampTimeMS\": 2500 },\n  { \"Name\": \"ItemVulvaPiercings\", \"Weight\": 60, \"RampTimeMS\": 2200 },\n  { \"Name\": \"ItemNipples\", \"Weight\": 35, \"RampTimeMS\": 1800 }\n]",
+      "description": "Slots de BC que influyen en la salida de XToys."
+    },
+    {
+      "id": "config_vibes_intensity",
+      "type": "textarea",
+      "name": "Config Vibe Intensity JSON",
+      "value": "[0, 0.25, 0.5, 0.75, 1]",
+      "description": "Escala para niveles off, low, medium, high, maximum."
+    },
+    {
+      "id": "config_activity",
+      "type": "textarea",
+      "name": "Config Actions JSON",
+      "value": "[\n  { \"Type\": \"OnSelf\", \"Intensity\": 30, \"DurationMS\": 9000, \"RampTimeMS\": 1500, \"Names\": [\"ItemVulva\", \"ItemVulvaPiercings\"], \"Actions\": [\"Caress\", \"Kiss\", \"Grope\", \"Pull\"], \"Items\": [\"*\"] },\n  { \"Type\": \"OnSelf\", \"Intensity\": 65, \"DurationMS\": 15000, \"RampTimeMS\": 2500, \"Names\": [\"ItemVulva\", \"ItemVulvaPiercings\"], \"Actions\": [\"Masturbate\", \"MasturbateTongue\", \"MasturbateFoot\", \"MasturbateHand\", \"Nibble\", \"Lick\"], \"Items\": [\"*\"] },\n  { \"Type\": \"OnSelf\", \"Intensity\": 25, \"DurationMS\": 8000, \"RampTimeMS\": 1200, \"Names\": [\"*\"], \"Actions\": [\"Kiss\", \"Caress\", \"Massage\", \"Lick\", \"Cuddle\", \"Pet\", \"RestHead\", \"Rub\", \"Sit\", \"Grope\"], \"Items\": [\"*\"] },\n  { \"Type\": \"OnOther\", \"Intensity\": 35, \"DurationMS\": 10000, \"RampTimeMS\": 1800, \"Names\": [\"*\"], \"Actions\": [\"PenetrateSlow\"], \"Items\": [\"*\"] },\n  { \"Type\": \"OnOther\", \"Intensity\": 70, \"DurationMS\": 14000, \"RampTimeMS\": 2600, \"Names\": [\"*\"], \"Actions\": [\"PenetrateFast\"], \"Items\": [\"*\"] }\n]",
+      "description": "Reglas para actividades temporales."
+    }
+  ],
+  "customFunctions": "var VIBECONFIG = [];\nvar ACTIVITY_CONFIG = [];\nvar INTENSITIESCONFIG = [0, 0.25, 0.5, 0.75, 1];\nvar activeToys = [];\nvar vibeWeightSum = 0;\nvar activeVibeWeight = 0;\nvar loggingEnabled = true;\n\nfunction log(value) { if (loggingEnabled) console.log(value); }\n\nfunction readUserJSON(variableName) {\n  try {\n    var parsed = JSON.parse(getVariable(variableName));\n    return Array.isArray(parsed) ? parsed : null;\n  } catch (error) {\n    console.log('Invalid JSON in ' + variableName + ': ' + error.message);\n    return null;\n  }\n}\n\nfunction hasAllProperties(value, properties) {\n  for (var i = 0; i < properties.length; i++) {\n    if (!Object.prototype.hasOwnProperty.call(value, properties[i])) return false;\n  }\n  return true;\n}\n\nfunction isArrayOfStrings(value) {\n  if (!Array.isArray(value)) return false;\n  for (var i = 0; i < value.length; i++) if (typeof value[i] !== 'string') return false;\n  return true;\n}\n\nfunction parseVibeConfig() {\n  var config = readUserJSON('config_vibes');\n  if (!config) return;\n  var weightSum = 0;\n  var toys = new Array(config.length);\n  for (var i = 0; i < config.length; i++) {\n    if (!hasAllProperties(config[i], ['Name', 'Weight', 'RampTimeMS'])) return console.log('Toy config missing required fields at #' + (i + 1));\n    if (typeof config[i].Name !== 'string' || typeof config[i].Weight !== 'number' || config[i].Weight < 0 || typeof config[i].RampTimeMS !== 'number' || config[i].RampTimeMS <= 0) return console.log('Invalid toy config at #' + (i + 1));\n    weightSum += config[i].Weight;\n    toys[i] = 0;\n  }\n  VIBECONFIG = config;\n  vibeWeightSum = weightSum || 1;\n  activeToys = toys;\n}\n\nfunction parseVibeIntensityConfig() {\n  var config = readUserJSON('config_vibes_intensity');\n  if (!config || config.length !== 5) return console.log('Vibe intensity must have exactly 5 values.');\n  var max = Math.max.apply(null, config);\n  if (max <= 0) return console.log('Vibe intensity max must be greater than 0.');\n  for (var i = 0; i < config.length; i++) {\n    if (typeof config[i] !== 'number' || config[i] < 0) return console.log('Invalid vibe intensity at index ' + i);\n    config[i] = config[i] / max;\n  }\n  INTENSITIESCONFIG = config;\n}\n\nfunction parseActivityConfig() {\n  var config = readUserJSON('config_activity');\n  if (!config) return;\n  for (var i = 0; i < config.length; i++) {\n    var item = config[i];\n    if (!hasAllProperties(item, ['Type', 'Intensity', 'DurationMS', 'RampTimeMS', 'Names', 'Actions', 'Items'])) return console.log('Activity config missing required fields at #' + (i + 1));\n    if (item.Type !== 'OnSelf' && item.Type !== 'OnOther') return console.log('Invalid Type at activity #' + (i + 1));\n    if (typeof item.Intensity !== 'number' || item.Intensity < 0 || item.Intensity > 100) return console.log('Invalid Intensity at activity #' + (i + 1));\n    if (typeof item.DurationMS !== 'number' || item.DurationMS <= 0) return console.log('Invalid DurationMS at activity #' + (i + 1));\n    if (typeof item.RampTimeMS !== 'number' || item.RampTimeMS <= 0) return console.log('Invalid RampTimeMS at activity #' + (i + 1));\n    if (!isArrayOfStrings(item.Names) || !isArrayOfStrings(item.Actions) || !isArrayOfStrings(item.Items)) return console.log('Invalid arrays at activity #' + (i + 1));\n  }\n  ACTIVITY_CONFIG = config;\n}\n\nfunction parseAllConfigs() {\n  parseVibeConfig();\n  parseVibeIntensityConfig();\n  parseActivityConfig();\n}\n\nfunction updateOutput() {\n  var blend = getVariable('toyActivityBlend') / 100;\n  var toyPercent = activeVibeWeight / vibeWeightSum;\n  var actionPercent = getVariable('activeActivityWeight') / 100;\n  var output = (Math.max(toyPercent, actionPercent) * blend) + (actionPercent * (1 - blend));\n  setVariable('outputIntensity', Math.min(output, 1) * 100);\n  callAction({ type: 'updateJob', job: 'Output', action: 'start' });\n}\n\nfunction handleToyEvent(assetGroupName, level) {\n  if (level < 0 || level > 4 || !VIBECONFIG.length) return;\n  activeVibeWeight = 0;\n  for (var i = 0; i < VIBECONFIG.length; i++) {\n    if (VIBECONFIG[i].Name === assetGroupName) activeToys[i] = INTENSITIESCONFIG[level];\n    setVariable('rampTimeMS', VIBECONFIG[i].RampTimeMS);\n    activeVibeWeight += VIBECONFIG[i].Weight * activeToys[i];\n  }\n  updateOutput();\n}\n\nfunction matches(list, value) {\n  for (var i = 0; i < list.length; i++) if (list[i] === '*' || list[i] === value) return true;\n  return false;\n}\n\nfunction handleActivityEvent(assetGroupName, actionName, assetName, target) {\n  for (var i = 0; i < ACTIVITY_CONFIG.length; i++) {\n    var config = ACTIVITY_CONFIG[i];\n    if (config.Type !== target || !matches(config.Names, assetGroupName) || !matches(config.Actions, actionName) || !matches(config.Items, assetName)) continue;\n    var existingTimerID = getTimerIDByAssetGroupName(assetGroupName);\n    var existingAmount = existingTimerID == null ? 0 : getTimerAmount(existingTimerID);\n    var newAmount = config.Intensity;\n    if (existingTimerID != null) stopActivity(existingAmount, existingTimerID);\n    increaseActivityForSetTime(config.DurationMS, newAmount, assetGroupName);\n    setVariable('rampTimeMS', config.RampTimeMS);\n    updateOutput();\n    return;\n  }\n}\n\nfunction increaseActiveActivityWeight(amount) { setVariable('activeActivityWeight', getVariable('activeActivityWeight') + amount); }\nfunction setTimerData(timerID, time, amount, assetGroupName) { setVariable('timer' + timerID, time); setVariable('timerAmount' + timerID, amount); setVariable('timerID' + timerID, assetGroupName); }\nfunction getTimerTime(timerID) { return getVariable('timer' + timerID); }\nfunction getTimerAmount(timerID) { return getVariable('timerAmount' + timerID); }\nfunction getTimerAssetGroupName(timerID) { return getVariable('timerID' + timerID); }\nfunction getTimerIDByAssetGroupName(assetGroupName) { for (var i = 0; i < 5; i++) if (getTimerAssetGroupName(i) === assetGroupName) return i; return null; }\n\nfunction increaseActivityForSetTime(time, amount, assetGroupName) {\n  for (var i = 0; i < 5; i++) {\n    if (getTimerTime(i) < 0) {\n      increaseActiveActivityWeight(amount);\n      setTimerData(i, time, amount, assetGroupName);\n      callAction({ type: 'updateJob', job: 'Timer' + i, action: 'start' });\n      return;\n    }\n  }\n  console.log('Skipped activity: too many concurrent timers.');\n}\n\nfunction stopActivity(amount, id) {\n  setTimerData(id, -1, 0, 'none');\n  increaseActiveActivityWeight(-1 * amount);\n  callAction({ type: 'updateJob', job: 'Timer' + id, action: 'stop' });\n  updateOutput();\n}\n\nparseAllConfigs();\n"
+}

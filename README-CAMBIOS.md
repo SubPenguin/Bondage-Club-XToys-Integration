@@ -1,0 +1,41 @@
+# Cambios SubPenguin BC XToys
+
+## Version 1.1.0-edge-request
+
+Esta actualizacion adapta la solicitud de `BC-XToys-FULL-Request-3Min-EdgeLock.txt` a nuestra version `SubPenguin`.
+
+### Userscript
+
+- Version subida a `1.1.0-edge-request`.
+- Agregado `/subxtoys all`, tambien disponible como `sync`, `syncall` o `resync`.
+- Agregado `/subxtoys autosync on|off` para reenviar todos los slots soportados cada 60 segundos.
+- Agregado modo `EDGE` XToys-only:
+  - Manda `level: 0` a los slots soportados.
+  - Excluye `ItemNipples` e `ItemNipplesPiercings`.
+  - Dura aleatoriamente entre 2 y 5 minutos.
+  - Reenvia nivel 0 cada 30 segundos mientras esta activo.
+  - Al terminar o cancelar, restaura el estado actual con sync completo.
+- Agregado boton flotante `EDGE`.
+- Agregado estado `ASK EDGE` en el boton cuando hubo una interaccion reciente contra el jugador.
+- Agregada peticion EDGE de 3 minutos:
+  - La ultima persona que interactuo con el jugador queda como posible controladora.
+  - Al pulsar `ASK EDGE`, esa persona puede decidir por chat.
+  - `edge` o `deny` inicia EDGE.
+  - `edge 1` a `edge 15`, o `deny 1` a `deny 15`, inicia EDGE con duracion fija oculta.
+  - `continue`, `continua`, `hold`, `sigue` o `seguir` extiende la peticion otros 3 minutos.
+- Agregado panel flotante con nombre, miembro, ultima interaccion y temporizador.
+- Agregado `/subxtoys request status` y `/subxtoys request cancel`.
+- Agregado `/subxtoys edge status` y `/subxtoys edge stop`.
+
+### Diferencias contra el archivo solicitado
+
+- Comandos y textos adaptados a `SubPenguin` y `/subxtoys`.
+- Claves de `localStorage` siguen separadas del script original.
+- Envio websocket mantiene `JSON.stringify` para evitar JSON roto con nombres raros.
+- IDs DOM usan prefijo `SubPenguinXToys...` para evitar choques con BC-XToys original.
+
+### Validacion
+
+- `SubPenguin-BC-XToys.user.js` pasa `node --check`.
+- `SubPenguin-BC-XToysLoader.user.js` pasa `node --check`.
+- `xtoys_script.subpenguin.json` y `configs/default.json` cargan como JSON valido.
