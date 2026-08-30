@@ -27,6 +27,8 @@ Conecta eventos de Bondage Club con un webhook de XToys para que los cambios de 
 
 Tambien acepta una URL completa `wss://...` o `ws://...`.
 
+El ultimo webhook conectado correctamente queda guardado. Despues puedes usar `/subxtoys connect` sin ID para reconectar a ese webhook.
+
 ## Comandos
 
 ```text
@@ -35,6 +37,7 @@ Tambien acepta una URL completa `wss://...` o `ws://...`.
 /subxtoys status
 /subxtoys list
 /subxtoys connect WEBHOOK_ID
+/subxtoys connect
 /subxtoys disconnect
 /subxtoys disconnect WEBHOOK_ID
 /subxtoys pause
@@ -47,17 +50,24 @@ Tambien acepta una URL completa `wss://...` o `ws://...`.
 /subxtoys edge
 /subxtoys edge status
 /subxtoys edge stop
+/subxtoys boost
+/subxtoys boost status
+/subxtoys boost stop
 ```
 
 ## EDGE y sync
 
 `/subxtoys all` reenvia el estado actual de los slots soportados a XToys.
 
-`/subxtoys autosync on` repite ese envio cada 60 segundos. Si EDGE esta activo, el sync completo se bloquea temporalmente para no romper el bloqueo.
+`/subxtoys autosync on` repite ese envio cada 60 segundos. Si EDGE o 100% esta activo, el sync completo se bloquea temporalmente para no romper el bloqueo.
 
 El boton flotante `EDGE` inicia directo un modo XToys-only que manda nivel 0 durante 2 a 5 minutos y luego restaura el estado actual. Los grupos `ItemNipples` e `ItemNipplesPiercings` quedan excluidos.
 
 EDGE no usa solicitud por chat ni depende de la ultima persona que interactuo contigo, asi que tambien funciona cuando no puedes hablar.
+
+El boton flotante `100%` manda los juguetes soportados al maximo durante 30 segundos. Al terminar, sincroniza de nuevo el estado actual de Bondage Club hacia XToys. Tambien puedes usar `/subxtoys boost`, `/subxtoys boost status` y `/subxtoys boost stop`.
+
+Para usar el boton `100%`, carga/importa la version actualizada de `xtoys_script.subpenguin.json` en XToys.
 
 ## Publicar con loader
 

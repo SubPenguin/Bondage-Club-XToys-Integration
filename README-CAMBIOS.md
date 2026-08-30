@@ -1,5 +1,25 @@
 # Cambios SubPenguin BC XToys
 
+## Version 1.1.2-boost-button
+
+Esta actualizacion agrega reconexion rapida y un modo temporal de intensidad maxima.
+
+### Userscript
+
+- Version subida a `1.1.2-boost-button`.
+- El ultimo webhook conectado correctamente queda guardado fuera de `auto_connect`.
+- `/subxtoys connect` sin ID reutiliza el ultimo webhook guardado.
+- El estado y la lista de conexiones muestran el ultimo webhook guardado.
+- Agregado boton flotante `100%`.
+- Agregado `/subxtoys boost`, `/subxtoys boost status` y `/subxtoys boost stop`.
+- `100%` manda los juguetes soportados al maximo por 30 segundos y despues restaura el estado actual.
+- EDGE y 100% no se pueden activar al mismo tiempo.
+
+### XToys
+
+- `xtoys_script.subpenguin.json` ahora acepta niveles directos de `5` a `100` en `toyEvent`.
+- Los niveles tradicionales `0` a `4` siguen usando la configuracion de intensidades.
+
 ## Version 1.1.1-edge-direct
 
 Esta actualizacion simplifica EDGE para que funcione aunque el personaje no pueda hablar.

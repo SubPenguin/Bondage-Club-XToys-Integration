@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SubPenguin BC XToys Integration
 // @namespace    SubPenguin-BC-XToys
-// @version      1.1.1-edge-direct
+// @version      1.1.2-boost-button
 // @description  Sends Bondage Club toy and activity events to XToys webhooks.
 // @author       SubPenguin
 // @match        https://bondageprojects.elementfx.com/*
@@ -16,7 +16,7 @@
 (function () {
     "use strict";
 
-    const VERSION = "1.1.1-edge-direct";
+    const VERSION = "1.1.2-boost-button";
     const FULL_NAME = "SubPenguin BC XToys Integration";
     const SHORT_NAME = "SubPenguin-XToys";
     const COMMAND = "subxtoys";
@@ -114,6 +114,12 @@
         set autoReconnect(value) {
             writeJsonLocalStorage("AutoReconnect", value === true);
         },
+        get lastWebhook() {
+            return readJsonLocalStorage("LastWebhook", "");
+        },
+        set lastWebhook(value) {
+            writeJsonLocalStorage("LastWebhook", String(value || ""));
+        },
         get savedUrls() {
             const urls = readJsonLocalStorage("Websockets", []);
             return Array.isArray(urls) ? urls : [];
@@ -134,12 +140,14 @@
             return false;
         },
         connect(rawUrl) {
-            const url = normalizeWebhook(rawUrl);
+            const rawInput = String(rawUrl ?? "").trim();
+            const url = normalizeWebhook(rawInput || this.lastWebhook);
             if (!url) {
-                sendLocal("No pude conectar: webhook o URL invalida.");
+                sendLocal(`No pude conectar: usa <b>/${COMMAND} connect WEBHOOK_ID</b> primero.`, 30000);
                 return;
             }
             if (this.has(url)) {
+                this.lastWebhook = url;
                 sendLocal(`Ya estas conectado a ${url}`);
                 return;
             }
@@ -155,6 +163,7 @@
 
             socket.onopen = () => {
                 sendLocal(`Conectado a ${url}`);
+                this.lastWebhook = url;
                 if (this.autoReconnect) this.reconnectAttempts.set(url, 3);
                 this.save();
             };
@@ -213,8 +222,9 @@
         },
         list() {
             const urls = Array.from(this.map.keys());
-            if (urls.length === 0) return "Conexiones: ninguna";
-            return `Conexiones:${urls.map((url) => `\n${this.has(url) ? "OK" : "--"} ${url}`).join("")}`;
+            const last = this.lastWebhook || "ninguno";
+            if (urls.length === 0) return `Conexiones: ninguna\nUltimo webhook: ${last}`;
+            return `Conexiones:${urls.map((url) => `\n${this.has(url) ? "OK" : "--"} ${url}`).join("")}\nUltimo webhook: ${last}`;
         },
         sendPayload(action, payload = {}) {
             if (!this.hasAny()) {
@@ -339,8 +349,8 @@
             ) ?? null;
         },
         forceSendAll(showMessage = true) {
-            if (edgeMode.active) {
-                if (showMessage) sendLocal("Sync bloqueado mientras EDGE esta activo.", 30000);
+            if (edgeMode.active || boostMode.active) {
+                if (showMessage) sendLocal("Sync bloqueado mientras un modo temporal esta activo.", 30000);
                 return false;
             }
             if (!sockets.hasAny()) {
@@ -431,6 +441,10 @@
             return true;
         },
         start(durationMinutes = null) {
+            if (boostMode.active) {
+                sendLocal("EDGE no puede iniciar mientras 100% esta activo.", 30000);
+                return;
+            }
             if (this.active) {
                 sendLocal(`EDGE ya esta activo. Restante: <b>${this.formatRemaining(this.endTime - Date.now())}</b>.`, 30000);
                 return;
@@ -534,6 +548,141 @@
             } else {
                 this.button.textContent = "EDGE";
                 this.button.title = "Iniciar EDGE aleatorio de 2 a 5 minutos.";
+            }
+        },
+    };
+
+    const boostMode = {
+        active: false,
+        endTime: 0,
+        restoreTimer: null,
+        buttonTimer: null,
+        enforceFullTimer: null,
+        durationMS: 30 * 1000,
+        enforceFullMS: 5000,
+        button: null,
+        groups: SYNC_GROUPS,
+
+        sendFullLevels() {
+            if (!sockets.hasAny()) {
+                sendLocal("100% no pudo iniciar: XToys no esta conectado.", 30000);
+                return false;
+            }
+            if (!sockets.sendMessages) {
+                sendLocal("100% no pudo iniciar: los envios estan pausados.", 30000);
+                return false;
+            }
+
+            for (const groupName of this.groups) {
+                const item = autoSync.getAppearanceItem(groupName);
+                sockets.sendPayload("toyEvent", {
+                    assetGroupName: groupName,
+                    level: 100,
+                    itemName: item?.Asset?.Name ?? null,
+                });
+            }
+            return true;
+        },
+        start() {
+            if (edgeMode.active) {
+                sendLocal("100% no puede iniciar mientras EDGE esta activo.", 30000);
+                return;
+            }
+            if (this.active) {
+                sendLocal(`100% ya esta activo. Restante: <b>${edgeMode.formatRemaining(this.endTime - Date.now())}</b>.`, 30000);
+                return;
+            }
+            if (!this.sendFullLevels()) return;
+
+            this.active = true;
+            this.endTime = Date.now() + this.durationMS;
+            this.restoreTimer = setTimeout(() => this.finish(false), this.durationMS);
+
+            if (this.enforceFullTimer != null) clearInterval(this.enforceFullTimer);
+            this.enforceFullTimer = setInterval(() => {
+                if (this.active) this.sendFullLevels();
+            }, this.enforceFullMS);
+
+            this.startButtonTimer();
+            this.updateButton();
+            sendLocal("Juguetes al <b>100%</b> por 30 segundos.", 30000);
+        },
+        finish(cancelled = false) {
+            if (!this.active) {
+                if (cancelled) sendLocal("100% no esta activo.", 30000);
+                return;
+            }
+            if (this.restoreTimer != null) clearTimeout(this.restoreTimer);
+            if (this.enforceFullTimer != null) clearInterval(this.enforceFullTimer);
+
+            this.restoreTimer = null;
+            this.enforceFullTimer = null;
+            this.active = false;
+            this.endTime = 0;
+            this.stopButtonTimer();
+            autoSync.forceSendAll(false);
+            this.updateButton();
+
+            sendLocal(
+                cancelled
+                    ? "100% cancelado; niveles actuales restaurados."
+                    : "100% terminado; niveles actuales restaurados.",
+                30000,
+            );
+        },
+        status() {
+            if (!this.active) {
+                sendLocal("100% esta <b>inactivo</b>.", 30000);
+                return;
+            }
+            sendLocal(`100% activo. Restante: <b>${edgeMode.formatRemaining(this.endTime - Date.now())}</b>.`, 30000);
+        },
+        startButtonTimer() {
+            this.stopButtonTimer();
+            this.buttonTimer = setInterval(() => this.updateButton(), 1000);
+        },
+        stopButtonTimer() {
+            if (this.buttonTimer != null) {
+                clearInterval(this.buttonTimer);
+                this.buttonTimer = null;
+            }
+        },
+        createButton() {
+            if (this.button || !document.body) return;
+
+            const button = document.createElement("button");
+            button.id = "SubPenguinXToysBoostButton";
+            button.type = "button";
+            button.style.position = "fixed";
+            button.style.right = "18px";
+            button.style.bottom = "132px";
+            button.style.zIndex = "100000";
+            button.style.minWidth = "108px";
+            button.style.padding = "9px 12px";
+            button.style.border = "2px solid #ffffff";
+            button.style.borderRadius = "8px";
+            button.style.background = "#7a2239";
+            button.style.color = "#ffffff";
+            button.style.fontWeight = "bold";
+            button.style.cursor = "pointer";
+            button.style.boxShadow = "0 2px 8px rgba(0,0,0,0.45)";
+            button.addEventListener("click", () => {
+                if (this.active) this.status();
+                else this.start();
+            });
+
+            document.body.appendChild(button);
+            this.button = button;
+            this.updateButton();
+        },
+        updateButton() {
+            if (!this.button) return;
+            if (this.active) {
+                this.button.textContent = `100% ${edgeMode.formatRemaining(this.endTime - Date.now())}`;
+                this.button.title = `100% activo. Usa /${COMMAND} boost stop para cancelar y restaurar.`;
+            } else {
+                this.button.textContent = "100%";
+                this.button.title = "Poner los juguetes soportados al 100% por 30 segundos.";
             }
         },
     };
@@ -727,6 +876,7 @@
             `<b>/${COMMAND} all</b> - sincroniza todos los slots soportados`,
             `<b>/${COMMAND} autosync [on/off]</b> - sync completo cada 60 segundos`,
             `<b>/${COMMAND} edge [stop/status]</b> - EDGE XToys-only de 2 a 5 minutos`,
+            `<b>/${COMMAND} boost [stop/status]</b> - juguetes al 100% por 30 segundos`,
         ].join("\n");
     }
 
@@ -751,6 +901,7 @@
                             `Auto reconnect: ${sockets.autoReconnect ? "on" : "off"}`,
                             `Auto sync: ${autoSync.isEnabled() ? "on" : "off"}`,
                             `EDGE: ${edgeMode.active ? edgeMode.formatRemaining(edgeMode.endTime - Date.now()) : "off"}`,
+                            `100%: ${boostMode.active ? edgeMode.formatRemaining(boostMode.endTime - Date.now()) : "off"}`,
                             sockets.list(),
                         ].join("\n"));
                         break;
@@ -832,6 +983,19 @@
                             edgeMode.status();
                         } else {
                             sendLocal(`Usa <b>/${COMMAND} edge</b>, <b>/${COMMAND} edge status</b> o <b>/${COMMAND} edge stop</b>.`, 30000);
+                        }
+                        break;
+                    case "boost":
+                    case "max":
+                    case "100":
+                        if (args.length < 2 || option === "start" || option === "on") {
+                            boostMode.start();
+                        } else if (["stop", "off", "cancel"].includes(option)) {
+                            boostMode.finish(true);
+                        } else if (["status", "time"].includes(option)) {
+                            boostMode.status();
+                        } else {
+                            sendLocal(`Usa <b>/${COMMAND} boost</b>, <b>/${COMMAND} boost status</b> o <b>/${COMMAND} boost stop</b>.`, 30000);
                         }
                         break;
                     default:
@@ -962,6 +1126,7 @@
         sockets.connectSaved();
         autoSync.restore();
         edgeMode.createButton();
+        boostMode.createButton();
         console.log(`${FULL_NAME} v${VERSION} loaded with bcModSdk v${bcModSdk.version}.`);
     }
 
