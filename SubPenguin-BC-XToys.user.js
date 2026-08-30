@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SubPenguin BC XToys Integration
 // @namespace    SubPenguin-BC-XToys
-// @version      1.1.0-edge-request
+// @version      1.1.1-edge-direct
 // @description  Sends Bondage Club toy and activity events to XToys webhooks.
 // @author       SubPenguin
 // @match        https://bondageprojects.elementfx.com/*
@@ -16,7 +16,7 @@
 (function () {
     "use strict";
 
-    const VERSION = "1.1.0-edge-request";
+    const VERSION = "1.1.1-edge-direct";
     const FULL_NAME = "SubPenguin BC XToys Integration";
     const SHORT_NAME = "SubPenguin-XToys";
     const COMMAND = "subxtoys";
@@ -431,7 +431,6 @@
             return true;
         },
         start(durationMinutes = null) {
-            if (edgeRequest.active) edgeRequest.clear(false);
             if (this.active) {
                 sendLocal(`EDGE ya esta activo. Restante: <b>${this.formatRemaining(this.endTime - Date.now())}</b>.`, 30000);
                 return;
@@ -520,8 +519,6 @@
             button.style.boxShadow = "0 2px 8px rgba(0,0,0,0.45)";
             button.addEventListener("click", () => {
                 if (this.active) this.status();
-                else if (edgeRequest.active) edgeRequest.status();
-                else if (edgeRequest.hasRecentInteractor()) edgeRequest.beginFromLastInteractor();
                 else this.start();
             });
 
@@ -534,362 +531,10 @@
             if (this.active) {
                 this.button.textContent = `EDGE ${this.formatRemaining(this.endTime - Date.now())}`;
                 this.button.title = `EDGE activo. Usa /${COMMAND} edge stop para cancelar y restaurar.`;
-            } else if (edgeRequest.active) {
-                this.button.textContent = `REQUEST ${edgeRequest.remainingText()}`;
-                this.button.title = `${edgeRequest.controllerName} puede aceptar o mantener la peticion por chat.`;
-            } else if (edgeRequest.hasRecentInteractor()) {
-                this.button.textContent = "ASK EDGE";
-                this.button.title = `Pedir a ${edgeRequest.lastInteractorName} que decida tu EDGE.`;
             } else {
                 this.button.textContent = "EDGE";
                 this.button.title = "Iniciar EDGE aleatorio de 2 a 5 minutos.";
             }
-        },
-    };
-
-    const edgeRequest = {
-        active: false,
-        controllerMemberNumber: null,
-        controllerName: "",
-        lastAction: "",
-        endTime: 0,
-        timeoutMS: 3 * 60 * 1000,
-        timeoutHandle: null,
-        ticker: null,
-        panel: null,
-        portrait: null,
-        lastInteractorMemberNumber: null,
-        lastInteractorName: "",
-        lastInteractorAction: "",
-        lastInteractorTime: 0,
-        lastInteractorValidityMS: 5 * 60 * 1000,
-        edgeKeywords: ["edge", "deny"],
-        continueKeywords: ["continue", "continua", "hold", "sigue", "seguir"],
-
-        normalizeText(value) {
-            return String(value ?? "")
-                .toLowerCase()
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[^\p{L}\p{N}\s_-]/gu, " ")
-                .replace(/\s+/g, " ")
-                .trim();
-        },
-        getCharacter(memberNumber) {
-            if (!Array.isArray(window.ChatRoomCharacter)) return null;
-            return ChatRoomCharacter.find((character) => Number(character?.MemberNumber) === Number(memberNumber)) ?? null;
-        },
-        getCharacterName(memberNumber) {
-            const character = this.getCharacter(memberNumber);
-            return character?.Nickname || character?.Name || `Member ${memberNumber}`;
-        },
-        extractMember(data, tags) {
-            for (const tag of tags) {
-                const direct = searchDictionary(data, tag, "MemberNumber");
-                if (direct != null && Number.isFinite(Number(direct))) return Number(direct);
-            }
-            for (const candidate of [data?.Sender, data?.SourceMemberNumber, data?.MemberNumber, data?.SenderMemberNumber]) {
-                if (candidate != null && Number.isFinite(Number(candidate))) return Number(candidate);
-            }
-            return null;
-        },
-        extractTarget(data) {
-            for (const tag of ["TargetCharacter", "DestinationCharacter", "DestinationCharacterName", "TargetCharacterName"]) {
-                const value = searchDictionary(data, tag, "MemberNumber");
-                if (value != null && Number.isFinite(Number(value))) return Number(value);
-            }
-            return null;
-        },
-        extractActionName(data) {
-            return searchDictionary(data, "ActivityName")
-                || searchDictionary(data, "ActivityAsset", "AssetName")
-                || searchDictionary(data, "AssetName", "AssetName")
-                || data?.Content
-                || data?.Type
-                || "Interaction";
-        },
-        isInteractionDirectedAtPlayer(data) {
-            if (!data || (data.Type !== "Activity" && data.Type !== "Action")) return false;
-            const source = this.extractMember(data, ["SourceCharacter", "SourceCharacterName"]);
-            const target = this.extractTarget(data);
-            if (source == null || target == null) return false;
-            if (Number(source) === Number(Player?.MemberNumber)) return false;
-            return Number(target) === Number(Player?.MemberNumber);
-        },
-        considerInteraction(data) {
-            if (!this.isInteractionDirectedAtPlayer(data)) return;
-            const source = this.extractMember(data, ["SourceCharacter", "SourceCharacterName"]);
-            if (source == null) return;
-
-            this.lastInteractorMemberNumber = Number(source);
-            this.lastInteractorName = this.getCharacterName(source);
-            this.lastInteractorAction = String(this.extractActionName(data) || "Interaction");
-            this.lastInteractorTime = Date.now();
-            edgeMode.updateButton();
-        },
-        hasRecentInteractor() {
-            return this.lastInteractorMemberNumber != null
-                && Date.now() - this.lastInteractorTime <= this.lastInteractorValidityMS;
-        },
-        beginFromLastInteractor() {
-            if (!this.hasRecentInteractor()) {
-                sendLocal("No encontre una interaccion reciente. EDGE inicia directo.", 30000);
-                edgeMode.start();
-                return;
-            }
-            this.begin(this.lastInteractorMemberNumber, this.lastInteractorAction || "Interaction");
-        },
-        begin(memberNumber, actionName) {
-            if (edgeMode.active) return;
-            this.clear(false);
-
-            this.active = true;
-            this.controllerMemberNumber = Number(memberNumber);
-            this.controllerName = this.getCharacterName(memberNumber);
-            this.lastAction = String(actionName || "Interaction");
-            this.endTime = Date.now() + this.timeoutMS;
-            this.timeoutHandle = setTimeout(() => {
-                const expiredName = this.controllerName;
-                this.clear(false);
-                sendLocal(`La peticion EDGE para <b>${expiredName}</b> expiro. El boton vuelve a ser instantaneo.`, 30000);
-            }, this.timeoutMS);
-
-            this.ticker = setInterval(() => this.updateDisplay(), 250);
-            this.createPanel();
-            this.updateDisplay();
-            edgeMode.updateButton();
-            sendLocal(
-                `<b>${this.controllerName}</b> puede decidir tu EDGE por 3 minutos. ` +
-                "Puede escribir <b>edge</b>/<b>deny</b> para iniciar, o <b>continue</b>/<b>continua</b>/<b>hold</b> para mantener.",
-                30000,
-            );
-            this.sendRoomPrompt();
-        },
-        sendRoomPrompt() {
-            if (typeof ServerSend !== "function") return;
-            const playerName = Player?.Nickname || Player?.Name || "the player";
-            const text = `* ${this.controllerName} puede decidir el EDGE de ${playerName} por 3 minutos: ` +
-                'di "edge" o "deny" para iniciar; di "continue", "continua" o "hold" para mantener.';
-            try {
-                ServerSend("ChatRoomChat", { Content: text, Type: "Emote" });
-            } catch (error) {
-                console.warn(`${SHORT_NAME}: no pude enviar el aviso EDGE.`, error);
-            }
-        },
-        getSenderMemberNumber(data) {
-            return this.extractMember(data, ["SourceCharacter", "SourceCharacterName", "SenderCharacter"]);
-        },
-        messageContainsKeyword(message, keywords) {
-            const normalized = this.normalizeText(message);
-            if (!normalized) return false;
-            const words = new Set(normalized.split(" "));
-            return keywords.some((keyword) => words.has(this.normalizeText(keyword)));
-        },
-        parseEdgeDecision(message) {
-            const normalized = this.normalizeText(message);
-            if (!normalized) return null;
-            const match = normalized.match(/^(edge|deny)(?:\s+(\d{1,2}))?$/);
-            if (!match) return null;
-            if (match[2] == null) return { durationMinutes: null };
-
-            const minutes = Number(match[2]);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 15) return { durationMinutes: null };
-            return { durationMinutes: minutes };
-        },
-        handleChatMessage(data) {
-            if (!this.active || !data || !["Chat", "Whisper", "Emote"].includes(data.Type)) return;
-            const sender = this.getSenderMemberNumber(data);
-            if (Number(sender) !== Number(this.controllerMemberNumber)) return;
-
-            const content = String(data.Content ?? "");
-            const edgeDecision = this.parseEdgeDecision(content);
-            if (edgeDecision) {
-                const controllerName = this.controllerName;
-                this.clear(false);
-                sendLocal(`<b>${controllerName}</b> inicio EDGE.`, 30000);
-                edgeMode.start(edgeDecision.durationMinutes);
-                return;
-            }
-
-            if (this.messageContainsKeyword(content, this.continueKeywords)) {
-                this.extend();
-            }
-        },
-        extend() {
-            this.endTime = Date.now() + this.timeoutMS;
-            if (this.timeoutHandle != null) clearTimeout(this.timeoutHandle);
-            this.timeoutHandle = setTimeout(() => {
-                const expiredName = this.controllerName;
-                this.clear(false);
-                sendLocal(`La peticion EDGE para <b>${expiredName}</b> expiro.`, 30000);
-            }, this.timeoutMS);
-            this.updateDisplay();
-            sendLocal(`<b>${this.controllerName}</b> eligio continuar. La peticion tiene otros 3 minutos.`, 30000);
-        },
-        clear(updateButton = true) {
-            if (this.timeoutHandle != null) clearTimeout(this.timeoutHandle);
-            if (this.ticker != null) clearInterval(this.ticker);
-            this.timeoutHandle = null;
-            this.ticker = null;
-            this.active = false;
-            this.controllerMemberNumber = null;
-            this.controllerName = "";
-            this.lastAction = "";
-            this.endTime = 0;
-
-            if (this.panel) {
-                this.panel.remove();
-                this.panel = null;
-                this.portrait = null;
-            }
-            if (updateButton) edgeMode.updateButton();
-        },
-        remainingText() {
-            return edgeMode.formatRemaining(this.endTime - Date.now());
-        },
-        createPanel() {
-            if (this.panel || !document.body) return;
-
-            const panel = document.createElement("div");
-            panel.id = "SubPenguinXToysEdgeRequestPanel";
-            panel.style.position = "fixed";
-            panel.style.right = "18px";
-            panel.style.bottom = "142px";
-            panel.style.zIndex = "100000";
-            panel.style.width = "290px";
-            panel.style.padding = "12px";
-            panel.style.border = "2px solid #ffffff";
-            panel.style.borderRadius = "12px";
-            panel.style.background = "rgba(19, 46, 63, 0.96)";
-            panel.style.color = "#ffffff";
-            panel.style.fontFamily = "Arial, sans-serif";
-            panel.style.boxShadow = "0 3px 14px rgba(0,0,0,0.55)";
-
-            const header = document.createElement("div");
-            header.textContent = "EDGE REQUEST";
-            header.style.fontWeight = "bold";
-            header.style.textAlign = "center";
-            header.style.fontSize = "16px";
-            header.style.marginBottom = "10px";
-
-            const identity = document.createElement("div");
-            identity.style.display = "flex";
-            identity.style.alignItems = "center";
-            identity.style.gap = "10px";
-
-            const portrait = document.createElement("div");
-            portrait.id = "SubPenguinXToysEdgeRequestPortrait";
-            portrait.style.width = "58px";
-            portrait.style.height = "58px";
-            portrait.style.borderRadius = "50%";
-            portrait.style.border = "2px solid #ffffff";
-            portrait.style.display = "flex";
-            portrait.style.alignItems = "center";
-            portrait.style.justifyContent = "center";
-            portrait.style.overflow = "hidden";
-            portrait.style.background = "#22577a";
-            portrait.style.fontSize = "22px";
-            portrait.style.fontWeight = "bold";
-
-            const info = document.createElement("div");
-            info.style.flex = "1";
-
-            const name = document.createElement("div");
-            name.id = "SubPenguinXToysEdgeRequestName";
-            name.style.fontWeight = "bold";
-            name.style.fontSize = "15px";
-
-            const member = document.createElement("div");
-            member.id = "SubPenguinXToysEdgeRequestMember";
-            member.style.opacity = "0.82";
-            member.style.fontSize = "12px";
-
-            const action = document.createElement("div");
-            action.id = "SubPenguinXToysEdgeRequestAction";
-            action.style.marginTop = "4px";
-            action.style.fontSize = "12px";
-            action.style.wordBreak = "break-word";
-
-            info.append(name, member, action);
-            identity.append(portrait, info);
-
-            const timer = document.createElement("div");
-            timer.id = "SubPenguinXToysEdgeRequestTimer";
-            timer.style.marginTop = "10px";
-            timer.style.textAlign = "center";
-            timer.style.fontWeight = "bold";
-            timer.style.fontSize = "18px";
-
-            const hint = document.createElement("div");
-            hint.style.marginTop = "7px";
-            hint.style.textAlign = "center";
-            hint.style.fontSize = "12px";
-            hint.innerHTML = 'EDGE: <b>edge / deny</b><br>Keep: <b>continue / continua / hold</b>';
-
-            panel.append(header, identity, timer, hint);
-            document.body.appendChild(panel);
-            this.panel = panel;
-            this.portrait = portrait;
-            this.refreshPortrait();
-        },
-        refreshPortrait() {
-            if (!this.portrait) return;
-            const initials = this.controllerName
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase() || "")
-                .join("") || "?";
-
-            this.portrait.textContent = initials;
-            const character = this.getCharacter(this.controllerMemberNumber);
-            for (const canvas of [character?.Canvas, character?.CanvasBlink, character?.CanvasDialog]) {
-                if (!(canvas instanceof HTMLCanvasElement)) continue;
-                try {
-                    const image = document.createElement("img");
-                    image.src = canvas.toDataURL("image/png");
-                    image.alt = this.controllerName;
-                    image.style.width = "100%";
-                    image.style.height = "100%";
-                    image.style.objectFit = "cover";
-                    this.portrait.replaceChildren(image);
-                    return;
-                } catch (_error) {
-                    // Initials remain as fallback.
-                }
-            }
-        },
-        updateDisplay() {
-            if (!this.active) return;
-            if (Date.now() >= this.endTime) {
-                this.clear();
-                return;
-            }
-            if (!this.panel) this.createPanel();
-
-            const name = document.getElementById("SubPenguinXToysEdgeRequestName");
-            const member = document.getElementById("SubPenguinXToysEdgeRequestMember");
-            const action = document.getElementById("SubPenguinXToysEdgeRequestAction");
-            const timer = document.getElementById("SubPenguinXToysEdgeRequestTimer");
-
-            if (name) name.textContent = this.controllerName;
-            if (member) member.textContent = `Member #${this.controllerMemberNumber}`;
-            if (action) action.textContent = `Ultima interaccion: ${this.lastAction}`;
-            if (timer) timer.textContent = this.remainingText();
-
-            this.refreshPortrait();
-            edgeMode.updateButton();
-        },
-        status() {
-            if (!this.active) {
-                sendLocal("No hay peticion EDGE activa.", 30000);
-                return;
-            }
-            sendLocal(
-                `<b>${this.controllerName}</b> (#${this.controllerMemberNumber}) puede decidir. ` +
-                `Restante: <b>${this.remainingText()}</b>.`,
-                30000,
-            );
         },
     };
 
@@ -1082,7 +727,6 @@
             `<b>/${COMMAND} all</b> - sincroniza todos los slots soportados`,
             `<b>/${COMMAND} autosync [on/off]</b> - sync completo cada 60 segundos`,
             `<b>/${COMMAND} edge [stop/status]</b> - EDGE XToys-only de 2 a 5 minutos`,
-            `<b>/${COMMAND} request [status/cancel]</b> - estado/cancelacion de peticion EDGE`,
         ].join("\n");
     }
 
@@ -1107,7 +751,6 @@
                             `Auto reconnect: ${sockets.autoReconnect ? "on" : "off"}`,
                             `Auto sync: ${autoSync.isEnabled() ? "on" : "off"}`,
                             `EDGE: ${edgeMode.active ? edgeMode.formatRemaining(edgeMode.endTime - Date.now()) : "off"}`,
-                            `EDGE request: ${edgeRequest.active ? edgeRequest.remainingText() : "off"}`,
                             sockets.list(),
                         ].join("\n"));
                         break;
@@ -1191,20 +834,6 @@
                             sendLocal(`Usa <b>/${COMMAND} edge</b>, <b>/${COMMAND} edge status</b> o <b>/${COMMAND} edge stop</b>.`, 30000);
                         }
                         break;
-                    case "request":
-                        if (args.length < 2 || option === "status") {
-                            edgeRequest.status();
-                        } else if (["cancel", "stop", "off"].includes(option)) {
-                            if (edgeRequest.active) {
-                                edgeRequest.clear();
-                                sendLocal("La peticion EDGE fue cancelada. El boton vuelve a ser instantaneo.", 30000);
-                            } else {
-                                sendLocal("No hay peticion EDGE activa.", 30000);
-                            }
-                        } else {
-                            sendLocal(`Usa <b>/${COMMAND} request status</b> o <b>/${COMMAND} request cancel</b>.`, 30000);
-                        }
-                        break;
                     default:
                         sendLocal(commandHelp());
                         break;
@@ -1238,8 +867,6 @@
             }
 
             maybeSendJoinMessage(data);
-            edgeRequest.considerInteraction(data);
-            edgeRequest.handleChatMessage(data);
             handlePortalLink(data);
             handleActivities(data);
             handleItemEquip(data);

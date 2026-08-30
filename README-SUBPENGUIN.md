@@ -47,8 +47,6 @@ Tambien acepta una URL completa `wss://...` o `ws://...`.
 /subxtoys edge
 /subxtoys edge status
 /subxtoys edge stop
-/subxtoys request status
-/subxtoys request cancel
 ```
 
 ## EDGE y sync
@@ -57,9 +55,9 @@ Tambien acepta una URL completa `wss://...` o `ws://...`.
 
 `/subxtoys autosync on` repite ese envio cada 60 segundos. Si EDGE esta activo, el sync completo se bloquea temporalmente para no romper el bloqueo.
 
-El boton flotante `EDGE` inicia un modo XToys-only que manda nivel 0 durante 2 a 5 minutos y luego restaura el estado actual. Los grupos `ItemNipples` e `ItemNipplesPiercings` quedan excluidos.
+El boton flotante `EDGE` inicia directo un modo XToys-only que manda nivel 0 durante 2 a 5 minutos y luego restaura el estado actual. Los grupos `ItemNipples` e `ItemNipplesPiercings` quedan excluidos.
 
-Si alguien interactuo contigo recientemente, el boton cambia a `ASK EDGE`: crea una peticion de 3 minutos para que esa persona decida por chat. Puede escribir `edge` o `deny` para iniciar EDGE, opcionalmente con duracion oculta de 1 a 15 minutos, por ejemplo `edge 3`. Puede escribir `continue`, `continua` o `hold` para mantener la peticion otros 3 minutos.
+EDGE no usa solicitud por chat ni depende de la ultima persona que interactuo contigo, asi que tambien funciona cuando no puedes hablar.
 
 ## Publicar con loader
 

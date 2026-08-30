@@ -1,5 +1,19 @@
 # Cambios SubPenguin BC XToys
 
+## Version 1.1.1-edge-direct
+
+Esta actualizacion simplifica EDGE para que funcione aunque el personaje no pueda hablar.
+
+### Userscript
+
+- Version subida a `1.1.1-edge-direct`.
+- El boton flotante siempre muestra `EDGE` cuando esta inactivo.
+- Al pulsar `EDGE`, el modo XToys-only inicia directo por 2 a 5 minutos.
+- Eliminado el estado `ASK EDGE`.
+- Eliminada la peticion EDGE por chat y el panel flotante de request.
+- Eliminados los comandos `/subxtoys request status` y `/subxtoys request cancel`.
+- EDGE sigue excluyendo `ItemNipples` e `ItemNipplesPiercings`.
+
 ## Version 1.1.0-edge-request
 
 Esta actualizacion adapta la solicitud de `BC-XToys-FULL-Request-3Min-EdgeLock.txt` a nuestra version `SubPenguin`.
